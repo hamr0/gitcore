@@ -472,3 +472,19 @@ Node ≥ 22.19 (`Worker#cpuUsage`, see F15).
 9. IMAP as an in-core dependency vs a separate package, if the dependency checklist fails. **Decided (owner, 2026-11-03): in core as the third dependency (checklist passed, [F16](findings.md)), see [SPEC B4.6](SPEC.md).**
 10. Portable ARC: an offline re-check of a trusted-sealer ARC chain (archived ARC headers and sealer keys), so `forwarded` could be re-verified later; needs its own spec and POC (findings F7 D1). **Open, not scheduled.**
 11. Replace `better-sqlite3` with Node's built-in `node:sqlite` (drops the native add-on and the glibc 2.34 floor of its Linux prebuild; but an ExperimentalWarning on stderr and a rewrite of `index-db.js`). **Open, parked: its own release, not scheduled** ([F42](findings.md), decisions-log 2026-11-22).
+
+## 13. Future ideas (not scheduled)
+
+Ideas recorded for later. None is scheduled and no module depends on them.
+
+**1. A public DKIM-key transparency log.** Providers rotate DKIM keys and remove old ones from DNS, so old mail can no longer be re-checked from DNS. mailproof already keeps a per-trail key archive, but that is the owner's own copy, and a counterparty can say the archived key was made up.
+
+The idea: append each DKIM key mailproof sees (domain, selector, key, first-seen time) to a shared append-only Merkle-tree transparency log. Tessera, the successor to google/trillian, fits: static tiles, C2SP checkpoints, public witnesses. Anyone can then prove a key was published by a checkpoint date with a short inclusion proof.
+
+Privacy rule: log keys only, never which mail was checked or who mailed whom. Keys are already public. This links to open question 1 in §12 (a public DKIM-key archive), which the log would answer by building one. gitdone/signedreply relies on DKIM too and would benefit from the same log.
+
+**2. Manifest hashes in a shared log (only if outsiders need short proofs).** Today the trail is a git chain (one commit per record, each commit hashes its parent) and stamp manifests are anchored with OpenTimestamps. That is enough for the owner's own trail.
+
+A Merkle-tree log would add two things a chain cannot: a short proof that one record is included (about 20 hashes instead of the whole repo), and the same history for everyone (witness-cosigned checkpoints). The entry would be the manifest hash, the same 32 bytes already sent to OpenTimestamps; never record content. Revisit only when a third party needs to check a single record without the repo.
+
+**3. State the prune trade-off where trails are described.** A chain protects history only when someone outside holds a later hash, which is what the OpenTimestamps anchors provide. `prune` rewrites the trail by design (new copy built, old kept as backup), so hashes recorded before a prune no longer match afterwards. Write that down in the usage guide when a user-facing description of the trail is next edited.
